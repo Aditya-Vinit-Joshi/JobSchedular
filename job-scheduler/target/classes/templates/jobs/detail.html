@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head}">
+    <title>Job Detail</title>
+</head>
+<body>
+<nav th:replace="~{layout :: navbar}"></nav>
+
+<div class="container">
+    <div class="page-header">
+        <div class="page-title" th:text="${job.name}"></div>
+        <a href="/jobs" class="btn btn-ghost">← Back</a>
+    </div>
+
+    <div class="card">
+        <table class="detail-table">
+            <tr>
+                <td>Status</td>
+                <td>
+                    <span class="badge"
+                          th:classappend="'badge-' + ${job.status}"
+                          th:text="${job.status}"></span>
+                </td>
+            </tr>
+            <tr>
+                <td>Priority</td>
+                <td th:text="${job.priority}"></td>
+            </tr>
+            <tr>
+                <td>Scheduled At</td>
+                <td th:text="${job.scheduledAt}"></td>
+            </tr>
+            <tr>
+                <td>Retries</td>
+                <td th:text="${job.retryCount + ' / ' + job.maxRetries}"></td>
+            </tr>
+            <tr>
+                <td>Created At</td>
+                <td th:text="${job.createdAt}"></td>
+            </tr>
+        </table>
+    </div>
+
+    <div th:if="${job.status.name() == 'PENDING'
+                or job.status.name() == 'RUNNING'}">
+        <form th:action="@{/jobs/{id}/cancel(id=${job.id})}" method="post">
+            <button type="submit" class="btn btn-danger"
+                    onclick="return confirm('Cancel this job?')">
+                Cancel Job
+            </button>
+        </form>
+    </div>
+</div>
+</body>
+</html>

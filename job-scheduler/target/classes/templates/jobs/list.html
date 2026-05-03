@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head}">
+    <title>Jobs</title>
+</head>
+<body>
+<nav th:replace="~{layout :: navbar}"></nav>
+
+<div class="container">
+    <div class="page-header">
+        <div class="page-title">Jobs</div>
+        <a href="/jobs/submit" class="btn btn-primary">+ Submit Job</a>
+    </div>
+
+    <div th:if="${param.success}" class="alert alert-success">
+        Job submitted successfully.
+    </div>
+
+    <div class="filter-bar">
+        <a href="/jobs" class="filter-btn"
+           th:classappend="${currentStatus == null} ? 'active'">All</a>
+        <a href="/jobs?status=PENDING" class="filter-btn"
+           th:classappend="${currentStatus == 'PENDING'} ? 'active'">Pending</a>
+        <a href="/jobs?status=RUNNING" class="filter-btn"
+           th:classappend="${currentStatus == 'RUNNING'} ? 'active'">Running</a>
+        <a href="/jobs?status=COMPLETED" class="filter-btn"
+           th:classappend="${currentStatus == 'COMPLETED'} ? 'active'">Completed</a>
+        <a href="/jobs?status=FAILED" class="filter-btn"
+           th:classappend="${currentStatus == 'FAILED'} ? 'active'">Failed</a>
+        <a href="/jobs?status=CANCELLED" class="filter-btn"
+           th:classappend="${currentStatus == 'CANCELLED'} ? 'active'">Cancelled</a>
+    </div>
+
+    <div class="card">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Retries</th>
+                    <th>Scheduled At</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="job : ${jobs}">
+                    <td th:text="${job.name}"></td>
+                    <td th:text="${job.priority}"></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="'badge-' + ${job.status}"
+                              th:text="${job.status}"></span>
+                    </td>
+                    <td th:text="${job.retryCount + '/' + job.maxRetries}"></td>
+                    <td th:text="${job.scheduledAt}"></td>
+                    <td style="display:flex;gap:0.5rem;">
+                        <a th:href="@{/jobs/{id}(id=${job.id})}"
+                           class="btn btn-ghost">View</a>
+                        <form th:if="${job.status.name() == 'PENDING'
+                                    or job.status.name() == 'RUNNING'}"
+                              th:action="@{/jobs/{id}/cancel(id=${job.id})}"
+                              method="post">
+                            <button type="submit" class="btn btn-danger"
+                                    onclick="return confirm('Cancel this job?')">
+                                Cancel
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(jobs)}">
+                    <td colspan="6" class="empty-state">No jobs found.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

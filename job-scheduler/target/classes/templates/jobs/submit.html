@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head}">
+    <title>Submit Job</title>
+</head>
+<body>
+<nav th:replace="~{layout :: navbar}"></nav>
+
+<div class="container">
+    <div class="page-header">
+        <div class="page-title">Submit Job</div>
+    </div>
+
+    <div class="card" style="max-width:600px;">
+        <div th:if="${errorMessage}"
+             class="alert alert-error"
+             th:text="${errorMessage}"></div>
+
+        <form th:action="@{/jobs/submit}"
+              method="post"
+              th:object="${jobSubmitRequest}">
+
+            <div class="form-group">
+                <label>Job Name *</label>
+                <input type="text"
+                       th:field="*{name}"
+                       class="form-control"
+                       placeholder="e.g. Send Monthly Report">
+                <div class="form-error"
+                     th:if="${#fields.hasErrors('name')}"
+                     th:errors="*{name}"></div>
+            </div>
+
+            <div class="form-group">
+                <label>Command *</label>
+                <input type="text"
+                       th:field="*{command}"
+                       class="form-control"
+                       placeholder="e.g. python3 /scripts/report.py">
+                <div class="form-error"
+                     th:if="${#fields.hasErrors('command')}"
+                     th:errors="*{command}"></div>
+            </div>
+
+            <div class="form-group">
+                <label>Scheduled At *</label>
+                <input type="datetime-local"
+                       th:field="*{scheduledAt}"
+                       class="form-control">
+                <div class="form-error"
+                     th:if="${#fields.hasErrors('scheduledAt')}"
+                     th:errors="*{scheduledAt}"></div>
+            </div>
+
+            <div class="form-group">
+                <label>Priority</label>
+                <select th:field="*{priority}" class="form-control">
+                    <option value="HIGH">High</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="LOW">Low</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Max Retries (1-5)</label>
+                <input type="number"
+                       th:field="*{maxRetries}"
+                       class="form-control"
+                       min="1" max="5">
+                <div class="form-error"
+                     th:if="${#fields.hasErrors('maxRetries')}"
+                     th:errors="*{maxRetries}"></div>
+            </div>
+
+            <div style="display:flex;gap:1rem;margin-top:1rem;">
+                <button type="submit" class="btn btn-primary">Submit Job</button>
+                <a href="/jobs" class="btn btn-ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+</body>
+</html>

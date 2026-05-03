@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head}">
+    <title>Dashboard</title>
+</head>
+<body>
+<nav th:replace="~{layout :: navbar}"></nav>
+
+<div class="container">
+    <div class="page-header">
+        <div class="page-title">Dashboard</div>
+        <div style="display:flex;gap:1rem;align-items:center;">
+            <span id="lastUpdated" style="font-size:0.8rem;color:#64748b;"></span>
+            <button class="btn btn-ghost" onclick="refreshData()">↻ Refresh</button>
+            <a href="/jobs/submit" class="btn btn-primary">+ Submit Job</a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+        <div class="stat-card stat-total">
+            <div class="stat-label">Total</div>
+            <div class="stat-value" id="statTotal" th:text="${totalJobs}">0</div>
+        </div>
+        <div class="stat-card stat-pending">
+            <div class="stat-label">Pending</div>
+            <div class="stat-value" id="statPending" th:text="${pendingJobs}">0</div>
+        </div>
+        <div class="stat-card stat-running">
+            <div class="stat-label">Running</div>
+            <div class="stat-value" id="statRunning" th:text="${runningJobs}">0</div>
+        </div>
+        <div class="stat-card stat-completed">
+            <div class="stat-label">Completed</div>
+            <div class="stat-value" id="statCompleted" th:text="${completedJobs}">0</div>
+        </div>
+        <div class="stat-card stat-failed">
+            <div class="stat-label">Failed</div>
+            <div class="stat-value" id="statFailed" th:text="${failedJobs}">0</div>
+        </div>
+    </div>
+
+    <!-- Recent Jobs -->
+    <div class="card">
+        <div class="card-title">Recent Jobs</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Scheduled At</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="jobsTableBody">
+                <tr th:each="job : ${recentJobs}">
+                    <td th:text="${job.name}"></td>
+                    <td th:text="${job.priority}"></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="'badge-' + ${job.status}"
+                              th:text="${job.status}"></span>
+                    </td>
+                    <td th:text="${job.scheduledAt}"></td>
+                    <td>
+                        <a th:href="@{/jobs/{id}(id=${job.id})}"
+                           class="btn btn-ghost">View</a>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(recentJobs)}">
+                    <td colspan="5" class="empty-state">
+                        No jobs yet.
+                        <a href="/jobs/submit">Submit your first job</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Badge color mapping
+    const badgeColors = {
+        'PENDING':               'badge-PENDING',
+        'RUNNING':               'badge-RUNNING',
+        'COMPLETED':             'badge-COMPLETED',
+        'FAILED':                'badge-FAILED',
+        'CANCELLED':             'badge-CANCELLED',
+        'CANCELLED_WHILE_RUNNING': 'badge-CANCELLED_WHILE_RUNNING'
+    };
+
+    async function refreshData() {
+        try {
+            // Fetch stats and jobs in parallel
+            const [statsRes, jobsRes] = await Promise.all([
+                fetch('/api/stats'),
+                fetch('/api/jobs')
+            ]);
+
+            const stats = await statsRes.json();
+            const jobs  = await jobsRes.json();
+
+            // Update stats cards
+            document.getElementById('statTotal').textContent     = stats.total;
+            document.getElementById('statPending').textContent   = stats.pending;
+            document.getElementById('statRunning').textContent   = stats.running;
+            document.getElementById('statCompleted').textContent = stats.completed;
+            document.getElementById('statFailed').textContent    = stats.failed;
+
+            // Update jobs table
+            const tbody = document.getElementById('jobsTableBody');
+
+            if (jobs.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="empty-state">
+                            No jobs yet. <a href="/jobs/submit">Submit your first job</a>
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            // Show only 5 most recent
+            const recent = jobs.slice(0, 5);
+
+            tbody.innerHTML = recent.map(job => `
+                <tr>
+                    <td>${job.name}</td>
+                    <td>${job.priority}</td>
+                    <td>
+                        <span class="badge ${badgeColors[job.status] || ''}">
+                            ${job.status}
+                        </span>
+                    </td>
+                    <td>${formatDateTime(job.scheduledAt)}</td>
+                    <td>
+                        <a href="/jobs/${job.id}" class="btn btn-ghost">View</a>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Update last refreshed time
+            document.getElementById('lastUpdated').textContent =
+                'Updated ' + new Date().toLocaleTimeString();
+
+        } catch (error) {
+            console.error('Refresh failed:', error);
+        }
+    }
+
+    function formatDateTime(dateStr) {
+        if (!dateStr) return '—';
+        const d = new Date(dateStr);
+        return d.toLocaleDateString() + ' ' + d.toLocaleTimeString();
+    }
+
+    // Auto refresh every 30 seconds
+    setInterval(refreshData, 30000);
+</script>
+
+</body>
+</html>
